@@ -1,4 +1,4 @@
-# My Training 2.0
+# My Training 2.0.1
 
 Aplicativo web instalável para registrar o treino ABCD, caminhar e acompanhar a evolução. O app funciona offline após a primeira abertura e mantém os dados no navegador do aparelho. A publicação usa arquivos estáticos, sem dependências de instalação ou etapa de compilação.
 
@@ -6,7 +6,7 @@ Aplicativo web instalável para registrar o treino ABCD, caminhar e acompanhar a
 
 1. No iPhone, abra a versão antiga pelo ícone que tu usa para treinar. Em **Ajustes → Salvar backup completo (.json)**, guarde uma cópia no app Arquivos.
 2. Extraia este ZIP. No repositório **my-training** já usado para o app, envie os arquivos extraídos diretamente para a raiz da branch configurada no Pages. Inclua `.nojekyll` e o novo `model.js`. O ZIP e o backup pessoal ficam fora do repositório.
-3. Depois que o GitHub Pages publicar a alteração, abra o mesmo endereço no iPhone com internet. O cache pode entregar a versão anterior na primeira abertura. Se isso acontecer, feche e reabra o app ou atualize a página. Em **Ajustes → Sobre**, confira a versão **2.0**.
+3. Depois que o GitHub Pages publicar a alteração, abra o mesmo endereço no iPhone com internet. O cache pode entregar a versão anterior na primeira abertura. Se isso acontecer, feche e reabra o app ou atualize a página. Em **Ajustes → Sobre**, confira a versão **2.0.1**.
 4. Confira o histórico, o registro corporal e o cardio. O novo app lê os registros locais da versão anterior no mesmo endereço. Se os dados estiverem em outro aparelho, navegador ou instalação, use o backup.
 
 Para publicar pela primeira vez, selecione a branch que contém os arquivos e a pasta `/(root)` em **Settings → Pages**. No Safari, abra o endereço publicado e use **Compartilhar → Adicionar à Tela de Início**.
@@ -23,7 +23,7 @@ Em **Ajustes → Importar backup (.json)**, selecione um arquivo exportado pelo 
 
 - Escolha a data e a divisão A, B, C ou D. Lance carga e repetições e confirme cada série de trabalho. O cronômetro inicia automaticamente se a opção estiver ativa. O rascunho e a posição do exercício ficam salvos. O último rascunho volta a abrir ao reentrar no app. Os demais ficam no Histórico.
 - A progressão usa as duas últimas sessões finalizadas do mesmo exercício. É preciso chegar ao topo das repetições nas séries planejadas com a mesma carga, RIR-alvo da fase e técnica marcada como adequada. O app sugere a carga seguinte a partir do menor incremento que tu cadastrou para aquele equipamento. **Usar a carga** preenche as séries da sessão atual. A confirmação das séries continua manual. Registros antigos sem marcação de técnica seguem disponíveis.
-- **Substituir exercício** oferece exercícios do mesmo grupo muscular antes de lançar as séries daquele item. A substituição vale só para aquela sessão, com o histórico de carga salvo no nome da alternativa. O volume por grupo considera o exercício realizado.
+- **Substituir exercício** mostra alternativas escolhidas para o exercício planejado, considerando a região muscular e o padrão de movimento. A opção fica disponível antes de lançar as séries. A carga entra no histórico do exercício realizado. A mesma seleção orienta trocas no editor do ciclo, que também permite incluir um exercício como item novo. Backups anteriores mantêm os exercícios efetivamente registrados.
 - **Ajustes → Duplicar ciclo** mostra o resumo do ciclo atual e cria uma cópia editável. Confirme o nome, data, exercícios, repetições e séries das três fases. Ao confirmar, o ciclo anterior fica disponível em **Ciclos concluídos**, com dados de frequência, peso, cintura e evolução. A data de início deve vir depois das sessões já registradas no ciclo atual.
 
 ## Caminhada

@@ -203,18 +203,28 @@ function progressPanel(p, rec) {
   </div>`;
 }
 
-function swapPanel(p, list, s, e) {
-  const used = new Set([...list.flatMap(item => [item.id, item.slotId]), ...Object.keys(s?.exercises ?? {}).filter(id => finishedRecord(s.exercises[id])).map(Number)]);
-  const options = CATALOG.filter(candidate => candidate.group === p.group && !used.has(candidate.id));
-  if (p.id !== p.slotId) options.unshift(byId[p.slotId]);
-  if (s?.finished || finishedRecord(e) || !options.length) return '';
+function sessionSubstitutes(p, list, s) {
+  if (s?.finished || finishedRecord(exercise(s, p.id))) return [];
+  const unavailable = new Set(list.flatMap(item => [item.id, item.slotId]));
+  for (const [id, record] of Object.entries(s?.exercises ?? {})) {
+    if (finishedRecord(record)) unavailable.add(Number(id));
+  }
+  const options = substitutesFor(p.slotId, unavailable);
+  if (p.id !== p.slotId && !finishedRecord(exercise(s, p.slotId))) options.unshift(byId[p.slotId]);
+  return options;
+}
+
+function swapPanel(p, list, s) {
+  const options = sessionSubstitutes(p, list, s);
+  if (!options.length) return '';
   return `<details class="swap"><summary>Substituir exercício</summary>
     <form id="swapForm" class="inline-form">
-      <label>Alternativa para ${p.group.toLowerCase()}
+      <label>Alternativa para ${esc(byId[p.slotId].name)}
         <select name="swap" required><option value="">Selecionar</option>${options.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>
       </label>
       <button class="quiet" type="submit">Trocar</button>
     </form>
+    <small>${esc(exerciseFocus(p.slotId))}</small>
   </details>`;
 }
 
@@ -246,9 +256,10 @@ function trainView() {
   <section class="panel stack exercise-panel" id="exercisePanel">
     <div class="flex spread"><span class="badge">${index + 1} de ${list.length} exercícios</span><small>${p.group}</small></div>
     <h2>${esc(p.name)}</h2>
+    <small>${esc(exerciseFocus(p.id))}</small>
     <p class="muted">${n} séries · ${p.lo}–${p.hi} reps · ${p.restText} de descanso</p>
     ${p.id !== p.slotId ? `<small>Substitui ${esc(byId[p.slotId].name)}</small>` : ''}
-    ${swapPanel(p, list, s, e)}
+    ${swapPanel(p, list, s)}
     ${last ? `<div class="previous flex spread wrap"><p class="last">Última vez · ${last.sets.map(x => fmt(x.kg) + ' kg × ' + x.rep).join(' · ')}</p>
       <button class="quiet small" data-action="repeat">Repetir valores</button></div>` : ''}
     <div class="sets"><div class="setrow"><small>#</small><small>kg</small><small>reps</small><small>OK</small></div>
@@ -306,6 +317,28 @@ function cycleSummary(cycle) {
       ${changes.map(x => `<div class="entry flex spread"><small>${esc(x.name)}</small><strong>${fmt(x.first)} → ${fmt(x.last)} kg</strong></div>`).join('')}</details>` : ''}`;
 }
 
+function cycleSubstitutes(row) {
+  const assigned = new Set(cycleDraft.plan.filter(p => p.day === row.day).map(p => p.id));
+  return substitutesFor(row.id, assigned);
+}
+
+function cycleAddOptions(day) {
+  const assigned = new Set(cycleDraft.plan.filter(row => row.day === day).map(row => row.id));
+  return CATALOG.filter(exercise => exercise.day === day && !assigned.has(exercise.id));
+}
+
+function cycleAddControl(day) {
+  const options = cycleAddOptions(day);
+  if (!options.length) return '';
+  return `<div class="inline-form">
+    <label>Incluir no treino ${day}<select id="addSlot${day}">
+      <option value="">Selecionar exercício</option>
+      ${options.map(item => `<option value="${item.id}">${esc(item.name)}</option>`).join('')}
+    </select></label>
+    <button class="quiet" type="button" data-add-slot="${day}">Adicionar</button>
+  </div>`;
+}
+
 function cycleEditor() {
   if (!cycleDraft) return '';
   return `<section class="panel stack" id="cycleEditor"><h3>${cycleDraft.duplicate ? 'Novo ciclo a partir do atual' : 'Editar plano do ciclo'}</h3>
@@ -320,12 +353,12 @@ function cycleEditor() {
           <div class="plan-row stack">
             <div class="flex spread">
               <label class="grow">Exercício<select data-plan-field="id" data-plan-index="${index}">
-                ${CATALOG.filter(item => item.id === row.id || ((item.day === day || item.group === byId[row.id].group)
-                  && !cycleDraft.plan.some(p => p.day === day && p.id === item.id))).map(item =>
-                  `<option value="${item.id}" ${row.id === item.id ? 'selected' : ''}>${esc(item.name)}</option>`).join('')}
+                <option value="${row.id}" selected>${esc(byId[row.id].name)}</option>
+                ${cycleSubstitutes(row).map(item => `<option value="${item.id}">${esc(item.name)}</option>`).join('')}
               </select></label>
               <button class="quiet danger" type="button" data-remove-slot="${index}" aria-label="Remover ${esc(byId[row.id].name)}">×</button>
             </div>
+            <small>${esc(exerciseFocus(row.id))}</small>
             <div class="grid2">
               <label>Reps mín.<input type="number" min="1" max="300" required value="${row.lo}" data-plan-field="lo" data-plan-index="${index}"></label>
               <label>Reps máx.<input type="number" min="1" max="300" required value="${row.hi}" data-plan-field="hi" data-plan-index="${index}"></label>
@@ -333,7 +366,7 @@ function cycleEditor() {
             <div class="grid3">${['Sem. 1–2', 'Sem. 3–6', 'Sem. 7–12'].map((label, i) =>
               `<label>${label}<input aria-label="Séries ${label}" type="number" min="1" max="3" required value="${row.sets[i]}" data-plan-field="sets" data-plan-index="${index}" data-phase="${i}"></label>`).join('')}</div>
           </div>`).join('')}
-        <button class="quiet full" type="button" data-add-slot="${day}">Adicionar exercício</button>
+        ${cycleAddControl(day)}
       </details>`).join('')}
       <p class="notice">As séries e repetições salvas nas sessões anteriores continuam ligadas ao plano daquela sessão.</p>
       <div class="flex"><button class="quiet" type="button" data-action="cancelCycle">Cancelar</button>
@@ -482,7 +515,7 @@ function settingsView() {
       <textarea id="copyFallback" rows="4" hidden readonly aria-label="Dados para copiar manualmente"></textarea>
     </section>
     <section class="panel">
-      <h3>Sobre</h3><p class="notice">My Training 2.0 · Armazenamento local · Uso offline após o primeiro carregamento.</p>
+      <h3>Sobre</h3><p class="notice">My Training 2.0.1 · Armazenamento local · Uso offline após o primeiro carregamento.</p>
     </section>`;
 }
 function startTimer(seconds){timerEnd=Date.now()+seconds*1000;timerNotified=false;$('#timer').hidden=false;document.body.classList.add('timer-active');tick()}
@@ -608,8 +641,9 @@ function editSlot(add, value) {
   const plan = cycleDraft.plan;
   const d = add ? value : plan[Number(value)].day;
   if (add) {
-    const choice = CATALOG.find(e => e.day === d && !plan.some(row => row.day === d && row.id === e.id));
-    if (!choice) throw Error('Todos os exercícios desta divisão estão no plano.');
+    const selected = Number($(`#addSlot${d}`).value);
+    const choice = cycleAddOptions(d).find(exercise => exercise.id === selected);
+    if (!choice) throw Error('Selecione o exercício que tu quer incluir no treino.');
     plan.push({id: choice.id, day: d, sets: [...choice.sets], lo: choice.lo, hi: choice.hi, increment: null});
   } else {
     if (plan.filter(row => row.day === d).length === 1) throw Error('Mantenha ao menos um exercício na divisão.');
@@ -723,7 +757,9 @@ document.addEventListener('change', async event => {
   const t = event.target;
   if (t.dataset.planField === 'id') {
     const row = cycleDraft.plan[Number(t.dataset.planIndex)];
-    row.id = Number(t.value);
+    const selected = Number(t.value);
+    if (!cycleSubstitutes(row).some(exercise => exercise.id === selected)) return render();
+    row.id = selected;
     row.increment = null;
     cycleDraft.openDay = row.day;
     return render();
@@ -795,9 +831,9 @@ document.addEventListener('submit', async event => {
     } else if (form.id === 'swapForm') {
       const list = workoutList(), p = list.find(item => item.id === exId);
       const next = Number(new FormData(form).get('swap')), s = current();
-      if (!owns(byId, next) || list.some(x => x.id === next || (x.slotId === next && x !== p))
-          || byId[next].group !== p.group || s?.finished || finishedRecord(exercise(s, exId))
-          || finishedRecord(exercise(s, next))) throw Error('Escolha uma alternativa disponível antes de lançar as séries.');
+      if (!sessionSubstitutes(p, list, s).some(option => option.id === next)) {
+        throw Error('Escolha uma alternativa disponível para este exercício antes de lançar as séries.');
+      }
       const session = current(true);
       delete session.exercises[exId];
       if (next === p.slotId) delete session.swaps[p.slotId];

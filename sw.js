@@ -1,7 +1,7 @@
 const PREFIX = 'my-training-v2:' + self.registration.scope + ':';
-const CACHE = PREFIX + '2.0.0';
-const FILES = ['./', './index.html', './style.css?v=2.0.0', './plan.js?v=2.0.0',
-  './model.js?v=2.0.0', './app.js?v=2.0.0', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = PREFIX + '2.0.1';
+const FILES = ['./', './index.html', './style.css?v=2.0.1', './plan.js?v=2.0.1',
+  './model.js?v=2.0.1', './app.js?v=2.0.1', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));

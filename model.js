@@ -1,17 +1,121 @@
 'use strict';
 
-const ALTERNATIVES = [
-  [101, 'A', 'Costas', 'Remada com apoio no peito', 2.5],
-  [102, 'B', 'Peito', 'Supino reto com halteres', 1],
-  [103, 'B', 'Ombros', 'Elevação lateral na polia', 1],
-  [104, 'C', 'Pernas', 'Cadeira flexora', 2.5],
-  [105, 'D', 'Bíceps', 'Rosca na polia', 2.5],
-  [106, 'D', 'Tríceps', 'Tríceps testa com barra W', 1],
-  [107, 'C', 'Pernas', 'Panturrilha no leg press', 5],
-  [108, 'A', 'Costas', 'Puxada frontal com pegada neutra', 2.5],
-].map(([id, day, group, name, increment]) => ({id, day, group, name, increment, lo: 8, hi: 12,
-  sets: [2, 2, 3], rest: 90, restText: '90 s', note: ''}));
-const CATALOG = [...PLAN, ...ALTERNATIVES];
+// Os IDs de 101 a 108 já aparecem em backups da v2.0.
+const LYING_TRICEPS = {
+  ...PLAN.find(exercise => exercise.id === 21),
+  id: 106, name: 'Tríceps testa com barra W', note: '',
+};
+const BASE_CATALOG = [...PLAN, LYING_TRICEPS];
+const SUBSTITUTION_PROFILES = [
+  [1, 'Dorsais · puxada vertical', [
+    [108, 'Puxada frontal com pegada neutra'],
+    [109, 'Barra fixa assistida com pegada pronada'],
+  ]],
+  [2, 'Dorsais e região entre as escápulas · remada horizontal bilateral', [
+    [101, 'Remada com apoio no peito', 'Puxe com os dois braços e mantenha os cotovelos próximos ao tronco.'],
+    [110, 'Remada sentada na máquina com pegada neutra'],
+  ]],
+  [3, 'Dorsais e região entre as escápulas · remada unilateral', [
+    [111, 'Remada unilateral na polia baixa'],
+    [112, 'Remada unilateral na máquina com apoio no peito'],
+  ]],
+  [4, 'Dorsais · extensão do ombro com cotovelos quase fixos', [
+    [113, 'Pullover na máquina'],
+    [114, 'Pulldown de braços estendidos com elástico'],
+  ]],
+  [5, 'Deltoide posterior e região entre as escápulas', [
+    [115, 'Face pull com elástico'],
+    [116, 'Crucifixo inverso na máquina'],
+    [117, 'Crucifixo inverso com halteres no banco inclinado'],
+  ]],
+  [6, 'Peitoral · supino horizontal', [
+    [102, 'Supino reto com halteres'],
+    [118, 'Supino reto no Smith'],
+  ]],
+  [7, 'Porção superior do peitoral · supino inclinado', [
+    [119, 'Supino inclinado na máquina'],
+    [120, 'Supino inclinado no Smith'],
+  ]],
+  [8, 'Peitoral · crucifixo horizontal', [
+    [121, 'Crucifixo na polia à altura do peito'],
+    [122, 'Crucifixo com halteres no banco reto'],
+  ]],
+  [9, 'Deltoide anterior · desenvolvimento acima da cabeça', [
+    [123, 'Desenvolvimento sentado com halteres'],
+    [124, 'Desenvolvimento sentado no Smith'],
+  ]],
+  [10, 'Deltoide lateral · elevação lateral', [
+    [103, 'Elevação lateral na polia'],
+    [125, 'Elevação lateral na máquina'],
+  ]],
+  [11, 'Quadríceps e glúteos · press com apoio do tronco', [
+    [126, 'Leg press horizontal'],
+    [127, 'Agachamento hack na máquina'],
+  ]],
+  [12, 'Quadríceps e glúteos · agachamento com ênfase no joelho', [
+    [128, 'Agachamento frontal com dois halteres'],
+    [129, 'Agachamento no Smith'],
+  ]],
+  [13, 'Quadríceps · extensão isolada do joelho', [
+    [130, 'Extensão unilateral de joelho na polia, sentado'],
+    [131, 'Extensão de joelho com elástico, sentado'],
+  ]],
+  [14, 'Posteriores da coxa · flexão do joelho', [
+    [104, 'Cadeira flexora'],
+    [132, 'Flexão unilateral de joelho na polia, em pé'],
+  ]],
+  [15, 'Posteriores da coxa e glúteos · extensão de quadril com joelhos semiflexionados', [
+    [133, 'Levantamento romeno com barra'],
+    [134, 'Levantamento romeno na polia baixa'],
+  ]],
+  [16, 'Panturrilha · ênfase no gastrocnêmio com joelhos quase estendidos', [
+    [107, 'Panturrilha no leg press', 'Mantenha os joelhos quase estendidos durante o movimento.'],
+    [135, 'Panturrilha unilateral em pé com halter'],
+  ]],
+  [17, 'Bíceps · rosca bilateral com pegada supinada ou semissupinada', [
+    [105, 'Rosca na polia', 'Use uma barra e mantenha as palmas para cima durante a flexão.'],
+    [136, 'Rosca direta com barra reta'],
+  ]],
+  [18, 'Bíceps · rosca unilateral com supinação', [
+    [137, 'Rosca unilateral supinada na polia'],
+    [138, 'Rosca concentrada com halter'],
+  ]],
+  [19, 'Braquial e braquiorradial · rosca com pegada neutra', [
+    [139, 'Rosca martelo com corda na polia'],
+    [140, 'Rosca martelo cruzada com halteres'],
+  ]],
+  [20, 'Tríceps · extensão bilateral com cotovelos junto ao tronco', [
+    [141, 'Tríceps na polia com barra reta'],
+    [142, 'Tríceps com elástico e cotovelos junto ao tronco'],
+  ]],
+  [21, 'Cabeça longa do tríceps · extensão acima da cabeça', [
+    [143, 'Tríceps acima da cabeça com halter'],
+    [144, 'Tríceps acima da cabeça com elástico'],
+  ]],
+  [22, 'Tríceps · extensão unilateral com o braço junto ao tronco', [
+    [145, 'Tríceps unilateral com elástico e cotovelo junto ao tronco'],
+    [146, 'Tríceps unilateral na polia com pegada reversa'],
+  ]],
+  [106, 'Tríceps · extensão deitado com o braço elevado', [
+    [147, 'Tríceps testa com halteres'],
+    [148, 'Tríceps testa na polia com banco reto'],
+  ]],
+];
+const ALTERNATIVES = SUBSTITUTION_PROFILES.flatMap(([originalId, , alternatives]) => {
+  const original = BASE_CATALOG.find(exercise => exercise.id === originalId);
+  return alternatives.map(([id, name, note = '']) => ({...original, id, name, note}));
+});
+const CATALOG = [...BASE_CATALOG, ...ALTERNATIVES];
+const REPLACEMENTS = new Map();
+for (const [originalId, focus, alternatives] of SUBSTITUTION_PROFILES) {
+  const ids = [originalId, ...alternatives.map(([id]) => id)];
+  for (const id of ids) REPLACEMENTS.set(id, {focus, ids: ids.filter(other => other !== id)});
+}
+const exerciseFocus = id => REPLACEMENTS.get(id).focus;
+function substitutesFor(id, excluded) {
+  return REPLACEMENTS.get(id).ids.filter(other => !excluded.has(other)).map(other => byId[other]);
+}
+
 const recordObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const owns = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 const finiteBetween = (value, low, high) => typeof value === 'number' && Number.isFinite(value) && value >= low && value <= high;
@@ -67,6 +171,7 @@ function normalizeWorkout(s, legacy, data) {
   const out = {date: s.date, day: s.day, finished: !!s.finished, cycleId: cycle.id, plan, swaps: {}, exercises: {}};
   const used = new Set(plan.map(p => p.id));
   if (!legacy && !recordObject(s.swaps)) throw Error('Substituições inválidas.');
+  // A v2.0 permitia trocas pelo grupo muscular. Preserve sessões já gravadas.
   for (const [slot, id] of Object.entries(legacy ? {} : s.swaps)) {
     const base = plan.find(p => p.id === Number(slot));
     if (!base || !owns(byId, id) || used.has(Number(id)) || byId[id].group !== byId[base.id].group) throw Error('Substituição inválida.');
